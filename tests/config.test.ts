@@ -2,7 +2,22 @@ import { describe, expect, it } from "vitest";
 
 import { configSchema } from "../src/config.js";
 
+const macOSConfig = {
+  version: 1,
+  output: "docs/settings.png",
+  macos: { bundle_id: "com.example.App", window_title: "App Settings" },
+};
+
 describe("configSchema", () => {
+  it("accepts a macOS window capture without web settings", () => {
+    expect(configSchema.parse(macOSConfig)).toEqual(macOSConfig);
+  });
+
+  it("rejects macOS window captures with web settings or a missing title", () => {
+    expect(configSchema.safeParse({ ...macOSConfig, theme: { modes: ["default"] } }).success).toBe(false);
+    expect(configSchema.safeParse({ ...macOSConfig, macos: { bundle_id: "com.example.App" } }).success).toBe(false);
+  });
+
   it("accepts a portfolio-style blended config", () => {
     const config = configSchema.parse({
       version: 1,

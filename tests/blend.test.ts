@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { blendCaptures } from "../src/blend.js";
-import type { ReadmeScreenshotConfig } from "../src/config.js";
+import type { WebScreenshotConfig } from "../src/config.js";
 
 describe("blendCaptures", () => {
   let tempDir: string;
@@ -25,7 +25,7 @@ describe("blendCaptures", () => {
     const config = {
       blend: { enabled: false, blend_width: 150 },
       theme: { modes: ["default"] },
-    } as ReadmeScreenshotConfig;
+    } as WebScreenshotConfig;
 
     const captures = new Map([["default", sourcePath]]);
 

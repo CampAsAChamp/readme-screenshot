@@ -4,9 +4,10 @@ import { join, resolve } from "node:path";
 
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
 
-import { blendCaptures, resolveOutputPath } from "./blend.js";
-import type { ReadmeScreenshotConfig } from "./config.js";
+import { blendCaptures, resolveOutputPath, saveCapture } from "./blend.js";
+import type { ReadmeScreenshotConfig, WebScreenshotConfig } from "./config.js";
 import { logStep } from "./load-config.js";
+import { captureMacOSWindow } from "./macos.js";
 import { findFreePort, interpolatePort, runShellCommand, startServer, stopServer, waitForHealth } from "./server.js";
 
 async function waitForImages(page: Page): Promise<void> {
@@ -57,7 +58,7 @@ function buildThemeInitScript(storageKey: string, attribute: string, mode: strin
 
 async function createContext(
   browser: Browser,
-  config: ReadmeScreenshotConfig,
+  config: WebScreenshotConfig,
   themeMode: string,
 ): Promise<BrowserContext> {
   const contextOptions: Parameters<Browser["newContext"]>[0] = {
@@ -83,7 +84,7 @@ async function createContext(
   return context;
 }
 
-async function performAuth(page: Page, baseUrl: string, config: ReadmeScreenshotConfig): Promise<void> {
+async function performAuth(page: Page, baseUrl: string, config: WebScreenshotConfig): Promise<void> {
   const auth = config.capture.auth;
   if (!auth) {
     return;
@@ -102,7 +103,7 @@ async function performAuth(page: Page, baseUrl: string, config: ReadmeScreenshot
 
 async function captureTheme(
   browser: Browser,
-  config: ReadmeScreenshotConfig,
+  config: WebScreenshotConfig,
   baseUrl: string,
   themeMode: string,
   outputFile: string,
@@ -149,6 +150,14 @@ export async function runCapture(config: ReadmeScreenshotConfig, configPath: str
   const tempDir = await mkdtemp(join(tmpdir(), "readme-screenshot-"));
 
   try {
+    if (config.macos) {
+      const capturePath = join(tempDir, "window.png");
+      await captureMacOSWindow(config.macos, capturePath);
+      await saveCapture(capturePath, outputPath);
+      logStep(`Capture complete (${configPath})`);
+      return;
+    }
+
     if (config.server.build) {
       logStep("Building project");
       await runShellCommand(config.server.build, config.server.cwd ? resolve(cwd, config.server.cwd) : cwd);

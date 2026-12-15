@@ -8,7 +8,7 @@
 <h3 align="center">readme-screenshot</h3>
 
   <p align="center">
-    Config-driven README screenshot automation for static sites and web apps.
+    Config-driven README screenshots for websites and native macOS apps.
     <br />
     Capture themed Playwright screenshots and optionally blend them with
     <a href="https://github.com/CampAsAChamp/DiagonalBlend">DiagonalBlend</a>
@@ -20,7 +20,7 @@
   <img src="docs/example-screenshot.png" alt="Example light/dark blended README screenshot" width="800">
 </p>
 
-## Quick start
+## Web quick start
 
 1. Add `.readme-screenshot.yml` to your repo (see [examples/portfolio.readme-screenshot.yml](examples/portfolio.readme-screenshot.yml) or [examples/fastapi.readme-screenshot.yml](examples/fastapi.readme-screenshot.yml) for Python web apps).
 2. Install consumer deps and run capture:
@@ -47,6 +47,22 @@ jobs:
 ```
 
 When `commit_message` is omitted, the workflow uses `commit.message` from your config file.
+
+## Capture a macOS window
+
+Use a Mac with an active desktop session and Xcode command line tools. Enable **Screen & System Audio Recording** for the terminal or editor running the CLI. Open the app and bring the window you want to capture into view.
+
+```yaml
+version: 1
+output: docs/settings.png
+macos:
+  bundle_id: com.example.App
+  window_title: App Settings
+```
+
+Run `readme-screenshot capture` from the project directory. The CLI selects the frontmost visible window with the exact title and bundle ID and saves it as a PNG. Use the title the app assigns to the window, which can be hidden from its title bar. The `macos` section can be used with `version`, `output`, and optional `commit` metadata. Browser, theme, and blend settings are for web capture.
+
+For native window capture, run the CLI locally in the desktop session. The reusable GitHub Actions workflow runs web captures.
 
 ## CLI
 

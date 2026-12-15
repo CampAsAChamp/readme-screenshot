@@ -2,11 +2,11 @@ import { copyFile, mkdir } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { dirname, resolve } from "node:path";
 
-import { diagonalBlendInstallSpec, type ReadmeScreenshotConfig } from "./config.js";
+import { diagonalBlendInstallSpec, type WebScreenshotConfig } from "./config.js";
 import { logStep } from "./load-config.js";
 
 export async function blendCaptures(
-  config: ReadmeScreenshotConfig,
+  config: WebScreenshotConfig,
   captures: Map<string, string>,
   outputPath: string,
 ): Promise<void> {
@@ -19,9 +19,7 @@ export async function blendCaptures(
     if (!source) {
       throw new Error(`Missing capture for theme mode "${singleMode}"`);
     }
-    await mkdir(dirname(outputPath), { recursive: true });
-    await copyFile(source, outputPath);
-    logStep(`Saved screenshot to ${outputPath}`);
+    await saveCapture(source, outputPath);
     return;
   }
 
@@ -68,6 +66,12 @@ export async function blendCaptures(
   });
 
   logStep(`Saved blended screenshot to ${outputPath}`);
+}
+
+export async function saveCapture(source: string, outputPath: string): Promise<void> {
+  await mkdir(dirname(outputPath), { recursive: true });
+  await copyFile(source, outputPath);
+  logStep(`Saved screenshot to ${outputPath}`);
 }
 
 export function resolveOutputPath(output: string, cwd: string = process.cwd()): string {

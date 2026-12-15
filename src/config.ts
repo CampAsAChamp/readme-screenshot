@@ -30,10 +30,30 @@ const clockSchema = z.object({
   timezone: z.string().optional(),
 });
 
-export const configSchema = z
-  .object({
-    version: z.literal(1),
-    output: z.string().min(1),
+const commonConfig = z.object({
+  version: z.literal(1),
+  output: z.string().min(1),
+  commit: z
+    .object({
+      message: z.string().default("docs: update readme screenshot"),
+    })
+    .optional(),
+});
+
+const macOSConfigSchema = commonConfig.extend({
+  macos: z.object({
+    bundle_id: z.string().trim().min(1),
+    window_title: z.string().min(1),
+  }),
+  server: z.never().optional(),
+  capture: z.never().optional(),
+  theme: z.never().optional(),
+  blend: z.never().optional(),
+});
+
+const webConfigSchema = commonConfig
+  .extend({
+    macos: z.never().optional(),
     server: z.object({
       build: z.string().optional(),
       prepare: z.string().optional(),
@@ -65,11 +85,6 @@ export const configSchema = z
         blend_width: z.number().int().positive().default(150),
       })
       .default({ enabled: false }),
-    commit: z
-      .object({
-        message: z.string().default("docs: update readme screenshot"),
-      })
-      .optional(),
   })
   .superRefine((config, ctx) => {
     if (config.blend.enabled) {
@@ -117,7 +132,11 @@ export const configSchema = z
     }
   });
 
+export const configSchema = z.union([webConfigSchema, macOSConfigSchema]);
+
 export type ReadmeScreenshotConfig = z.infer<typeof configSchema>;
+export type WebScreenshotConfig = z.infer<typeof webConfigSchema>;
+export type MacOSWindowConfig = z.infer<typeof macOSConfigSchema>["macos"];
 
 export const DEFAULT_CONFIG_PATH = ".readme-screenshot.yml";
 

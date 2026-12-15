@@ -5,10 +5,24 @@
   "type": "object",
   "required": [
     "version",
-    "output",
-    "server",
-    "capture",
-    "theme"
+    "output"
+  ],
+  "oneOf": [
+    {
+      "required": ["server", "capture", "theme"],
+      "not": { "required": ["macos"] }
+    },
+    {
+      "required": ["macos"],
+      "not": {
+        "anyOf": [
+          { "required": ["server"] },
+          { "required": ["capture"] },
+          { "required": ["theme"] },
+          { "required": ["blend"] }
+        ]
+      }
+    }
   ],
   "properties": {
     "version": {
@@ -17,6 +31,14 @@
     "output": {
       "type": "string",
       "minLength": 1
+    },
+    "macos": {
+      "type": "object",
+      "required": ["bundle_id", "window_title"],
+      "properties": {
+        "bundle_id": { "type": "string", "pattern": "\\S" },
+        "window_title": { "type": "string", "minLength": 1 }
+      }
     },
     "server": {
       "type": "object",
