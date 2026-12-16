@@ -20,6 +20,16 @@ program
   });
 
 program
+  .command("inspect")
+  .description("Print the capture mode, output and commit message as JSON for CI")
+  .option("-c, --config <path>", "Path to config file", DEFAULT_CONFIG_PATH)
+  .action(async (options: { config: string }) => {
+    const config = await loadConfig(options.config);
+    const mode = config.render ? "render" : config.macos ? "macos" : "web";
+    process.stdout.write(JSON.stringify({ mode, output: config.output, message: getCommitMessage(config) }));
+  });
+
+program
   .command("commit-message")
   .description("Print the commit message from config (for CI workflows)")
   .option("-c, --config <path>", "Path to config file", DEFAULT_CONFIG_PATH)

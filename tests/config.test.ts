@@ -9,6 +9,30 @@ const macOSConfig = {
 };
 
 describe("configSchema", () => {
+  const custom = { version: 1, output: "docs/example.png", render: { command: "make preview" } };
+
+  it("accepts a standalone render command and rejects blank commands", () => {
+    expect(configSchema.parse(custom)).toEqual(custom);
+    for (const command of ["", "   ", undefined, 3]) {
+      expect(configSchema.safeParse({ ...custom, render: { command } }).success).toBe(false);
+    }
+  });
+
+  it("rejects mixed render, window and web settings", () => {
+    for (const extra of [
+      { macos: macOSConfig.macos },
+      { blend: { enabled: false } },
+      { theme: { modes: ["default"] } },
+      {
+        server: { start: "npm start", health_url: "http://localhost" },
+        capture: { viewport: { width: 800, height: 600 }, target: { type: "viewport" } },
+        theme: { modes: ["default"] },
+      },
+    ]) {
+      expect(configSchema.safeParse({ ...custom, ...extra }).success).toBe(false);
+    }
+  });
+
   it("accepts a macOS window capture without web settings", () => {
     expect(configSchema.parse(macOSConfig)).toEqual(macOSConfig);
   });

@@ -8,7 +8,7 @@
 <h3 align="center">readme-screenshot</h3>
 
   <p align="center">
-    Config-driven README screenshots for websites and native macOS apps.
+    Config-driven README screenshots for websites, native macOS apps and custom renderers.
     <br />
     Capture themed Playwright screenshots and optionally blend them with
     <a href="https://github.com/CampAsAChamp/DiagonalBlend">DiagonalBlend</a>
@@ -62,12 +62,54 @@ macos:
 
 Run `readme-screenshot capture` from the project directory. The CLI selects the frontmost visible window with the exact title and bundle ID and saves it as a PNG. Use the title the app assigns to the window, which can be hidden from its title bar. The `macos` section can be used with `version`, `output`, and optional `commit` metadata. Browser, theme, and blend settings are for web capture.
 
-For native window capture, run the CLI locally in the desktop session. The reusable GitHub Actions workflow runs web captures.
+For native window capture, run the CLI locally in the desktop session. For automated macOS previews, use a custom renderer that runs offscreen.
+
+## Run a custom renderer
+
+Use `render.command` when your project can generate a PNG directly. Choose one capture mode per file. A custom renderer replaces the web and `macos` sections.
+
+```yaml
+version: 1
+output: docs/settings.png
+render:
+  command: swift run ReadmeScreenshot
+commit:
+  message: "docs: refresh the Settings preview"
+```
+
+Run `readme-screenshot capture` from the project root. The CLI runs the shell command there and sets `README_SCREENSHOT_OUTPUT` to an absolute temporary filename. Your command must write a PNG to that path and exit successfully. For example, a Swift executable can save its rendered data with the following code.
+
+```swift
+let path = ProcessInfo.processInfo.environment["README_SCREENSHOT_OUTPUT"]!
+try png.write(to: URL(fileURLWithPath: path), options: .atomic)
+```
+
+The CLI decodes the PNG before copying it to `output`. Failed commands, missing files and invalid PNGs leave the previous screenshot intact. Only run trusted configurations, since the command runs with the caller’s permissions.
+
+For GitHub Actions, call the shared workflow on pushes to a trusted branch. The workflow runs on Ubuntu by default. Choose a macOS runner for SwiftUI and turn off consumer dependency installation if the project uses Swift Package Manager.
+
+```yaml
+name: Refresh README screenshot
+on:
+  push:
+    branches: [main]
+jobs:
+  screenshot:
+    permissions:
+      contents: write
+    uses: CampAsAChamp/readme-screenshot/.github/workflows/capture-and-commit.yml@main
+    with:
+      runner: macos-26
+      install_consumer_deps: false
+```
+
+The workflow skips Chromium and DiagonalBlend for custom renderers. It commits changed images using `output` and `commit.message` unless you override them with `file_pattern` or `commit_message`. Set `checkout_branch: main` to include changes pushed by an earlier job. To pin a revision, use the same commit SHA for the workflow ref and `readme_screenshot_ref`.
 
 ## CLI
 
 ```bash
 readme-screenshot validate [--config .readme-screenshot.yml]
+readme-screenshot inspect [--config .readme-screenshot.yml]
 readme-screenshot capture [--config .readme-screenshot.yml]
 readme-screenshot commit-message [--config .readme-screenshot.yml]
 ```
@@ -77,6 +119,8 @@ readme-screenshot commit-message [--config .readme-screenshot.yml]
 | Section   | Purpose                                                                     |
 | --------- | --------------------------------------------------------------------------- |
 | `output`  | PNG path written in the consumer repo                                       |
+| `render`  | Shell command that writes a PNG to `README_SCREENSHOT_OUTPUT`                |
+| `macos`   | Bundle ID and window title for a local macOS capture                        |
 | `server`  | Optional build/prepare, start command with `{port}`, health URL             |
 | `capture` | Viewport, target (`element` / `viewport` / `full_page`), masks, auth, clock |
 | `theme`   | Theme modes and how to set them before React boot                           |

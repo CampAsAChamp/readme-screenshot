@@ -10,10 +10,10 @@
   "oneOf": [
     {
       "required": ["server", "capture", "theme"],
-      "not": { "required": ["macos"] }
+      "not": { "anyOf": [{ "required": ["macos"] }, { "required": ["render"] }] }
     },
     {
-      "required": ["macos"],
+      "oneOf": [{ "required": ["macos"] }, { "required": ["render"] }],
       "not": {
         "anyOf": [
           { "required": ["server"] },
@@ -31,6 +31,13 @@
     "output": {
       "type": "string",
       "minLength": 1
+    },
+    "render": {
+      "type": "object",
+      "required": ["command"],
+      "properties": {
+        "command": { "type": "string", "pattern": "\\S" }
+      }
     },
     "macos": {
       "type": "object",

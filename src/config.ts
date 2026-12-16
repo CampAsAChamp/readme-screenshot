@@ -40,20 +40,30 @@ const commonConfig = z.object({
     .optional(),
 });
 
-const macOSConfigSchema = commonConfig.extend({
-  macos: z.object({
-    bundle_id: z.string().trim().min(1),
-    window_title: z.string().min(1),
-  }),
+const nonWebConfig = commonConfig.extend({
   server: z.never().optional(),
   capture: z.never().optional(),
   theme: z.never().optional(),
   blend: z.never().optional(),
 });
 
+const macOSConfigSchema = nonWebConfig.extend({
+  macos: z.object({
+    bundle_id: z.string().trim().min(1),
+    window_title: z.string().min(1),
+  }),
+  render: z.never().optional(),
+});
+
+const renderConfigSchema = nonWebConfig.extend({
+  render: z.object({ command: z.string().trim().min(1) }),
+  macos: z.never().optional(),
+});
+
 const webConfigSchema = commonConfig
   .extend({
     macos: z.never().optional(),
+    render: z.never().optional(),
     server: z.object({
       build: z.string().optional(),
       prepare: z.string().optional(),
@@ -132,7 +142,7 @@ const webConfigSchema = commonConfig
     }
   });
 
-export const configSchema = z.union([webConfigSchema, macOSConfigSchema]);
+export const configSchema = z.union([webConfigSchema, macOSConfigSchema, renderConfigSchema]);
 
 export type ReadmeScreenshotConfig = z.infer<typeof configSchema>;
 export type WebScreenshotConfig = z.infer<typeof webConfigSchema>;

@@ -1,8 +1,9 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright";
+import { PNG } from "pngjs";
 
 import { blendCaptures, resolveOutputPath, saveCapture } from "./blend.js";
 import type { ReadmeScreenshotConfig, WebScreenshotConfig } from "./config.js";
@@ -150,6 +151,23 @@ export async function runCapture(config: ReadmeScreenshotConfig, configPath: str
   const tempDir = await mkdtemp(join(tmpdir(), "readme-screenshot-"));
 
   try {
+    if (config.render) {
+      // A fresh path prevents a successful no-op from reusing a stale screenshot.
+      const capturePath = join(tempDir, "render.png");
+      await runShellCommand(config.render.command, cwd, {
+        ...process.env,
+        README_SCREENSHOT_OUTPUT: capturePath,
+      });
+      try {
+        PNG.sync.read(await readFile(capturePath));
+      } catch (error) {
+        throw new Error(`render.command must write a valid PNG to README_SCREENSHOT_OUTPUT: ${error}`);
+      }
+      await saveCapture(capturePath, outputPath);
+      logStep(`Capture complete (${configPath})`);
+      return;
+    }
+
     if (config.macos) {
       const capturePath = join(tempDir, "window.png");
       await captureMacOSWindow(config.macos, capturePath);
